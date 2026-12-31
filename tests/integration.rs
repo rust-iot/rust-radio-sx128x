@@ -63,7 +63,7 @@ fn test_tx_rx(radio1: &mut Radio, radio2: &mut Radio) {
     let mut sent = false;
     let mut received = false;
     let mut buff = [0u8; 1024];
-    let n = 0;
+    let mut n = 0;
 
     // Configure receive
     radio1.start_receive().unwrap();
@@ -82,7 +82,8 @@ fn test_tx_rx(radio1: &mut Radio, radio2: &mut Radio) {
 
         // Check RX state
         if !received && radio1.check_receive(false).unwrap() {
-            let (n, info) = radio1.get_received(&mut buff).unwrap();
+            let (len, info) = radio1.get_received(&mut buff).unwrap();
+            n = len;
             received = true;
             println!("RX complete ({:?} {:?}, {})", info, &buff[..n], i);
         }
