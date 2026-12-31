@@ -1,10 +1,10 @@
 extern crate libc;
 
 use clap::Parser;
-use log::{debug, error, info, trace};
+use tracing::{debug, error, info, trace};
 
-use tracing_subscriber::filter::EnvFilter;
 use tracing_subscriber::FmtSubscriber;
+use tracing_subscriber::filter::{EnvFilter, LevelFilter};
 
 use driver_pal::hal::{HalDelay, HalInst};
 use radio::helpers::do_operation;
@@ -13,18 +13,24 @@ use radio_sx128x::prelude::*;
 mod options;
 use options::*;
 
+/// Build the log filter: `--log-level` sets the default level and `driver_pal` is silenced,
+/// then any `RUST_LOG` directives are applied on top so they take precedence
+fn log_filter(level: LevelFilter) -> EnvFilter {
+    let filter = EnvFilter::from_default_env()
+        .add_directive(level.into())
+        .add_directive("driver_pal=off".parse().unwrap())
+        .add_directive("driver_cp2130=info".parse().unwrap());
+
+    filter
+}
+
 fn main() {
     // Load options
     let opts = Options::parse();
 
     // Initialise logging
-    let filter = EnvFilter::from_default_env()
-        .add_directive(format!("radio_sx128x={}", opts.log_level).parse().unwrap())
-        .add_directive(format!("sx128x_util={}", opts.log_level).parse().unwrap())
-        .add_directive("driver_cp2130=info".to_string().parse().unwrap());
-
     let _ = FmtSubscriber::builder()
-        .with_env_filter(filter)
+        .with_env_filter(log_filter(opts.log_level))
         .without_time()
         .try_init();
 
@@ -65,8 +71,8 @@ fn main() {
             info!("Silicon version: 0x{:X}", version);
         }
         _ => {
-            if let Some(mut syncword) = opts.syncword {
-                if let Err(e) = radio.set_syncword(1, &mut syncword.0) {
+            if let Some(syncword) = opts.syncword {
+                if let Err(e) = radio.set_syncword(1, &syncword.0) {
                     error!("Error setting syncword: {:?}", e);
                 }
                 debug!("Syncword: 0x{:x?}", syncword.0);

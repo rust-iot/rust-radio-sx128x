@@ -20,7 +20,7 @@ pub struct LoRaConfig {
 impl Default for LoRaConfig {
     fn default() -> Self {
         Self {
-            preamble_length: 08,
+            preamble_length: 8,
             header_type: LoRaHeader::Explicit,
             payload_length: 255,
             crc_mode: LoRaCrc::Enabled,

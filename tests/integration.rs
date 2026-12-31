@@ -1,14 +1,13 @@
 //! Sx128x Integration testing
 //!
-//! Copyright 2019 Ryan Kurte
+//! Copyright 2019-2026 Ryan Kurte
 
 use std::thread;
 use std::time::Duration;
 
-use log::{debug, info};
+use tracing::{debug, info};
 
 use driver_pal::hal::*;
-
 
 use radio::{Receive, Transmit};
 use radio_sx128x::{base::Base, prelude::*};

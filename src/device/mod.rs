@@ -1,7 +1,7 @@
 #![allow(non_snake_case, non_camel_case_types, non_upper_case_globals)]
 
+use crate::log::error;
 use bitflags::bitflags;
-use log::error;
 
 pub mod ble;
 use ble::{BleChannel, BleConfig};
@@ -256,7 +256,6 @@ impl core::convert::TryFrom<u8> for State {
 #[derive(Clone, Copy, PartialEq, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
-
 pub enum CommandStatus {
     Reserved = 0x0,
     Success = 0x1,
@@ -477,7 +476,6 @@ pub enum AutoTx {
 bitflags! {
     /// Interrupt flags register
     #[derive(Copy, Clone, PartialEq, Debug)]
-    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
     pub struct Irq: u16 {
         const TX_DONE                             = 0x0001;
         const RX_DONE                             = 0x0002;
@@ -504,7 +502,6 @@ pub type DioMask = Irq;
 bitflags! {
     /// Packet status register
     #[derive(Copy, Clone, PartialEq, Debug)]
-    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
     pub struct PacketStatus: u8 {
         /// Top flag value unknown due to lack of complete datasheet
         const UNKNOWN               = (1 << 7);
@@ -521,7 +518,6 @@ bitflags! {
 bitflags! {
     /// TxRx status packet status byte
     #[derive(Copy, Clone, PartialEq, Debug)]
-    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
     pub struct TxRxStatus: u8 {
         /// Top flag value unknown due to lack of complete datasheet
         const RX_NO_ACK             = (1 << 5);
@@ -532,7 +528,6 @@ bitflags! {
 bitflags! {
     /// TxRx status register
     #[derive(Copy, Clone, PartialEq, Debug)]
-    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
     pub struct SyncAddrStatus: u8 {
         const SYNC_ERROR            = (1 << 6);
     }
@@ -541,7 +536,6 @@ bitflags! {
 bitflags! {
     /// Radio calibration parameters
     #[derive(Copy, Clone, PartialEq, Debug)]
-    #[cfg_attr(feature = "defmt", derive(defmt::Format))]
     pub struct CalibrationParams: u8 {
         const ADCBulkPEnable    = (1 << 5);
         const ADCBulkNEnable    = (1 << 4);
@@ -551,6 +545,27 @@ bitflags! {
         const RC64KEnable       = (1 << 0);
     }
 }
+
+// bitflags 2 types can't derive defmt::Format, so format the raw bits
+#[cfg(feature = "defmt")]
+macro_rules! impl_defmt_bits {
+    ($($t:ty),*) => {$(
+        impl defmt::Format for $t {
+            fn format(&self, f: defmt::Formatter) {
+                defmt::write!(f, "{}({=?})", stringify!($t), self.bits())
+            }
+        }
+    )*};
+}
+
+#[cfg(feature = "defmt")]
+impl_defmt_bits!(
+    Irq,
+    PacketStatus,
+    TxRxStatus,
+    SyncAddrStatus,
+    CalibrationParams
+);
 
 /// Ranging mode role
 #[derive(Copy, Clone, PartialEq, Debug)]

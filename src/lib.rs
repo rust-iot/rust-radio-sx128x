@@ -1,8 +1,7 @@
 //! Sx128x Radio Driver
-// Copyright 2018 Ryan Kurte
+// Copyright 2018-2026 Ryan Kurte
 
 #![no_std]
-#![feature(associated_type_defaults)]
 
 use core::convert::TryFrom;
 use core::fmt::Debug;
@@ -15,11 +14,8 @@ extern crate std;
 
 use base::Base;
 
-#[cfg(not(feature = "defmt"))]
-use log::{debug, error, trace, warn};
-
-#[cfg(feature = "defmt")]
-use defmt::{debug, error, trace, warn};
+mod log;
+use crate::log::{debug, error, trace, warn};
 
 use embedded_hal::{
     delay::DelayNs,
@@ -152,12 +148,10 @@ impl<Spi, BusyPin, ReadyPin, SdnPin, PinError, Delay>
 where
     Spi: SpiDevice,
     <Spi as ErrorType>::Error: Debug,
-
     BusyPin: InputPin<Error = PinError>,
     ReadyPin: InputPin<Error = PinError>,
     SdnPin: OutputPin<Error = PinError>,
     PinError: Debug,
-
     Delay: DelayNs,
 {
     /// Create an Sx128x with the provided `Spi` implementation and pins
@@ -314,10 +308,7 @@ where
 
         trace!(
             "Setting TX power to {} dBm {:?} ramp ({}, {})",
-            power,
-            ramp,
-            power_reg,
-            ramp as u8
+            power, ramp, power_reg, ramp as u8
         );
         self.config.pa_config.power = power;
         self.config.pa_config.ramp_time = ramp;
@@ -347,10 +338,7 @@ where
     ) -> Result<(), <Hal as base::HalError>::E> {
         trace!(
             "Setting IRQ mask: {:?} DIOs: {:?}, {:?}, {:?}",
-            irq,
-            dio1,
-            dio2,
-            dio3
+            irq, dio1, dio2, dio3
         );
 
         let raw_irq = irq.bits();
@@ -555,8 +543,7 @@ where
     ) -> Result<(), <Hal as base::HalError>::E> {
         trace!(
             "Attempting to set sync word index: {} to: {:?}",
-            index,
-            value
+            index, value
         );
 
         // Check sync words for errata 16.4
@@ -684,13 +671,8 @@ where
     fn is_busy(&mut self) -> Result<bool, Self::Error> {
         let irq = self.get_interrupts(false)?;
 
-        if irq.contains(Irq::SYNCWORD_VALID)
-            && !(irq.contains(Irq::RX_DONE) || irq.contains(Irq::CRC_ERROR))
-        {
-            return Ok(true);
-        }
-
-        Ok(false)
+        Ok(irq.contains(Irq::SYNCWORD_VALID)
+            && !(irq.contains(Irq::RX_DONE) || irq.contains(Irq::CRC_ERROR)))
     }
 }
 
@@ -858,8 +840,8 @@ where
     /// Check for transmit completion
     fn check_transmit(&mut self) -> Result<bool, Self::Error> {
         // Poll on DIO and short-circuit if not asserted
-        #[cfg(feature = "poll_irq")]
-        if self.hal.get_dio()? == PinState::Low {
+        #[cfg(feature = "poll-irq")]
+        if self.hal.get_dio()? == embedded_hal::digital::PinState::Low {
             return Ok(false);
         }
 
@@ -964,8 +946,8 @@ where
     /// Check for a received packet
     fn check_receive(&mut self, restart: bool) -> Result<bool, Self::Error> {
         // Poll on DIO and short-circuit if not asserted
-        #[cfg(feature = "poll_irq")]
-        if self.hal.get_dio()? == PinState::Low {
+        #[cfg(feature = "poll-irq")]
+        if self.hal.get_dio()? == embedded_hal::digital::PinState::Low {
             return Ok(false);
         }
 
