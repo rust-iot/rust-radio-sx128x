@@ -425,14 +425,21 @@ where
                 // Apply sync-word patch for FLRC mode
                 self.patch_flrc_syncword()?;
             }
-            Gfsk(c) if c.patch_preamble => {
-                // Write preamble length for GFSK mode
-                self.hal.write_reg(
-                    Registers::GfskBlePreambleLength as u16,
-                    c.preamble_length as u8,
-                )?;
-            }
             _ => (),
+        }
+
+        // Write GFSK sync word, the reset value (0x55..) matches the preamble
+        if let Gfsk(c) = config {
+            // (`None` here would resolve to `Modem::None`)
+            let index = match c.sync_word_match {
+                common::SyncWordRxMatch::RADIO_RX_MATCH_SYNCWORD_OFF => Option::None,
+                common::SyncWordRxMatch::RADIO_RX_MATCH_SYNCWORD_2 => Some(2),
+                common::SyncWordRxMatch::RADIO_RX_MATCH_SYNCWORD_3 => Some(3),
+                _ => Some(1),
+            };
+            if let Some(index) = index {
+                self.set_syncword(index, &c.sync_word)?;
+            }
         }
 
         Ok(())

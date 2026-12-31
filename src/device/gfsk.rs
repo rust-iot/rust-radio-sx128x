@@ -28,6 +28,14 @@ impl Default for GfskChannel {
     }
 }
 
+/// Default GFSK sync word, chosen to be distinct from the `0x55` / `0xAA` preamble pattern
+pub const GFSK_DEFAULT_SYNC_WORD: [u8; 5] = [0xD3, 0x91, 0xDA, 0x26, 0x8E];
+
+#[cfg(feature = "serde")]
+fn default_sync_word() -> [u8; 5] {
+    GFSK_DEFAULT_SYNC_WORD
+}
+
 /// GFSK packet configuration
 #[derive(Clone, PartialEq, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
@@ -39,6 +47,16 @@ pub struct GfskConfig {
     pub sync_word_length: GfskSyncWordLength,
     /// Sync words to match
     pub sync_word_match: SyncWordRxMatch,
+    /// Sync word value, MSB first.
+    ///
+    /// Written to the sync word slot used for transmit by `sync_word_match`
+    /// (2 or 3 when only that slot is selected, otherwise 1). Further slots
+    /// can be set with [`Sx128x::set_syncword`](crate::Sx128x::set_syncword).
+    ///
+    /// The device reset value is `0x55` for every byte, which the receiver
+    /// cannot tell apart from the preamble, so this must always be written.
+    #[cfg_attr(feature = "serde", serde(default = "default_sync_word"))]
+    pub sync_word: [u8; 5],
     /// Header type (implicit or explicit)
     pub header_type: GfskFlrcPacketLength,
     /// Payload length
@@ -47,10 +65,6 @@ pub struct GfskConfig {
     pub crc_mode: GfskFlrcCrcModes,
     /// Packet whitening
     pub whitening: WhiteningModes,
-
-    /// Patch to set "Packet Preamble Settings" register 0x09C1 with preamble
-    /// length. Without this the preamble is not correctly filter from RX'd packets.
-    pub patch_preamble: bool,
 }
 
 impl Default for GfskConfig {
@@ -59,11 +73,11 @@ impl Default for GfskConfig {
             preamble_length: PreambleLength::PreambleLength32,
             sync_word_length: GfskSyncWordLength::GFSK_SYNCWORD_LENGTH_5_BYTE,
             sync_word_match: SyncWordRxMatch::RADIO_RX_MATCH_SYNCWORD_1,
+            sync_word: GFSK_DEFAULT_SYNC_WORD,
             header_type: GfskFlrcPacketLength::Variable,
             payload_length: 255,
             crc_mode: GfskFlrcCrcModes::RADIO_CRC_OFF,
             whitening: WhiteningModes::RADIO_WHITENING_OFF,
-            patch_preamble: false,
         }
     }
 }
