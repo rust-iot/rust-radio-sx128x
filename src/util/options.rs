@@ -109,33 +109,35 @@ impl Options {
 
                 config.modem = Modem::LoRa(modem);
 
-                let mut channel = LoRaChannel::default();
-                channel.freq = (lora_config.frequency * 1e9) as u32;
+                let channel = LoRaChannel {
+                    freq: (lora_config.frequency * 1e9) as u32,
+                    ..Default::default()
+                };
 
                 config.channel = Channel::LoRa(channel);
             }
             Command::Flrc(flrc_config) => {
                 // Set to Gfsk mode
-                let mut modem = FlrcConfig::default();
-
-                modem.crc_mode = match self.crc_mode {
-                    0 => RADIO_CRC_OFF,
-                    2 => RADIO_CRC_2_BYTES,
-                    3 => RADIO_CRC_3_BYTES,
-                    4 => RADIO_CRC_4_BYTES,
-                    _ => unimplemented!(),
-                };
-
-                modem.preamble_length = match self.preamble_len {
-                    4 => PreambleLength04,
-                    08 => PreambleLength08,
-                    12 => PreambleLength12,
-                    16 => PreambleLength16,
-                    20 => PreambleLength20,
-                    24 => PreambleLength24,
-                    28 => PreambleLength28,
-                    32 => PreambleLength32,
-                    _ => unimplemented!(),
+                let mut modem = FlrcConfig {
+                    crc_mode: match self.crc_mode {
+                        0 => RADIO_CRC_OFF,
+                        2 => RADIO_CRC_2_BYTES,
+                        3 => RADIO_CRC_3_BYTES,
+                        4 => RADIO_CRC_4_BYTES,
+                        _ => unimplemented!(),
+                    },
+                    preamble_length: match self.preamble_len {
+                        4 => PreambleLength04,
+                        8 => PreambleLength08,
+                        12 => PreambleLength12,
+                        16 => PreambleLength16,
+                        20 => PreambleLength20,
+                        24 => PreambleLength24,
+                        28 => PreambleLength28,
+                        32 => PreambleLength32,
+                        _ => unimplemented!(),
+                    },
+                    ..Default::default()
                 };
 
                 if flrc_config.no_syncword {
@@ -144,10 +146,12 @@ impl Options {
 
                 config.modem = Modem::Flrc(modem);
 
-                let mut channel = FlrcChannel::default();
-                channel.freq = (flrc_config.frequency * 1e9) as u32;
-                channel.br_bw = flrc_config.bitrate_bandwidth;
-                channel.cr = flrc_config.code_rate;
+                let channel = FlrcChannel {
+                    freq: (flrc_config.frequency * 1e9) as u32,
+                    br_bw: flrc_config.bitrate_bandwidth,
+                    cr: flrc_config.code_rate,
+                    ..Default::default()
+                };
 
                 config.channel = Channel::Flrc(channel);
             }
@@ -165,8 +169,10 @@ impl Options {
 
                 config.modem = Modem::Gfsk(modem);
 
-                let mut channel = GfskChannel::default();
-                channel.freq = (gfsk_config.frequency * 1e9) as u32;
+                let channel = GfskChannel {
+                    freq: (gfsk_config.frequency * 1e9) as u32,
+                    ..Default::default()
+                };
 
                 config.channel = Channel::Gfsk(channel);
             }

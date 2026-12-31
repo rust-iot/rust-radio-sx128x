@@ -2,7 +2,7 @@
 
 use core::fmt::Debug;
 
-use log::{error, trace};
+use crate::log::{Hex, error, trace};
 
 use embedded_hal::{
     delay::DelayNs,
@@ -10,7 +10,7 @@ use embedded_hal::{
     spi::{ErrorType, Operation, SpiDevice},
 };
 
-use crate::{device::*, Error};
+use crate::{Error, device::*};
 
 /// Hal implementation can be generic over SPI or UART connections
 pub trait Hal {
@@ -149,13 +149,8 @@ where
 }
 
 /// Base interface for radio device
-pub struct Base<
-    Spi: SpiDevice<u8>,
-    Busy: InputPin,
-    Ready: InputPin,
-    Sdn: OutputPin,
-    Delay: DelayNs,
-> {
+pub struct Base<Spi: SpiDevice<u8>, Busy: InputPin, Ready: InputPin, Sdn: OutputPin, Delay: DelayNs>
+{
     pub spi: Spi,
     pub busy: Busy,
     pub ready: Ready,
@@ -167,12 +162,10 @@ impl<Spi, Busy, Ready, Sdn, PinError, Delay> Hal for Base<Spi, Busy, Ready, Sdn,
 where
     Spi: SpiDevice<u8>,
     <Spi as ErrorType>::Error: Debug + 'static,
-
     Busy: InputPin<Error = PinError>,
     Ready: InputPin<Error = PinError>,
     Sdn: OutputPin<Error = PinError>,
     PinError: Debug + 'static,
-
     Delay: DelayNs,
 {
     type CommsError = <Spi as ErrorType>::Error;
@@ -227,8 +220,7 @@ where
         prefix: &[u8],
         data: &[u8],
     ) -> Result<(), Error<Self::CommsError, Self::PinError>> {
-        self
-            .spi
+        self.spi
             .transaction(&mut [Operation::Write(prefix), Operation::Write(data)])
             .map_err(Error::Comms)
     }
@@ -239,8 +231,7 @@ where
         prefix: &[u8],
         data: &mut [u8],
     ) -> Result<(), Error<Self::CommsError, Self::PinError>> {
-        self
-            .spi
+        self.spi
             .transaction(&mut [Operation::Write(prefix), Operation::Read(data)])
             .map_err(Error::Comms)
     }
@@ -254,7 +245,7 @@ where
         // Setup register write command
         let out_buf: [u8; 1] = [command];
 
-        trace!("write_cmd cmd: {:02x?} data: {:02x?}", out_buf, data);
+        trace!("write_cmd cmd: {:?} data: {:?}", Hex(&out_buf), Hex(data));
 
         self.wait_busy()?;
 
@@ -279,7 +270,7 @@ where
 
         self.wait_busy()?;
 
-        trace!("read_cmd cmd: {:02x?} data: {:02x?}", out_buf, data);
+        trace!("read_cmd cmd: {:?} data: {:?}", Hex(&out_buf), Hex(data));
 
         r
     }
@@ -297,7 +288,7 @@ where
             (reg & 0x00FF) as u8,
         ];
 
-        trace!("write_regs cmd: {:02x?} data: {:02x?}", out_buf, data);
+        trace!("write_regs cmd: {:?} data: {:?}", Hex(&out_buf), Hex(data));
 
         self.wait_busy()?;
 
@@ -327,7 +318,7 @@ where
 
         self.wait_busy()?;
 
-        trace!("read_regs cmd: {:02x?} data: {:02x?}", out_buf, data);
+        trace!("read_regs cmd: {:?} data: {:?}", Hex(&out_buf), Hex(data));
 
         r
     }
@@ -341,7 +332,7 @@ where
         // Setup register write command
         let out_buf: [u8; 2] = [Commands::WriteBuffer as u8, offset];
 
-        trace!("write_buff cmd: {:02x?}", out_buf);
+        trace!("write_buff cmd: {:?}", Hex(&out_buf));
 
         self.wait_busy()?;
 
@@ -359,7 +350,7 @@ where
     ) -> Result<(), Error<Self::CommsError, Self::PinError>> {
         // Setup register read command
         let out_buf: [u8; 3] = [Commands::ReadBuffer as u8, offset, 0];
-        trace!(" data: {:02x?}", out_buf);
+        trace!(" data: {:?}", Hex(&out_buf));
 
         self.wait_busy()?;
 
@@ -367,7 +358,7 @@ where
 
         self.wait_busy()?;
 
-        trace!("read_buff cmd: {:02x?} data: {:02x?}", out_buf, data);
+        trace!("read_buff cmd: {:?} data: {:?}", Hex(&out_buf), Hex(data));
 
         r
     }
